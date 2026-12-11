@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Loopstation</title>
+<meta name="claude:search" content="Una loopstation per il telefono con quattro tracce: registri dal microfono o importi file audio, il primo take fissa la durata del loop e le tracce successive vanno in overdub sincronizzato. Ogni traccia ha un pulsante a pedale, forma d'onda con cursore, mute, reverse, annulla, volume. Modalità libera o a BPM con metronomo, compensazione della latenza ed esportazione in WAV. Somiglia a un looper a pedale.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Loopstation">
+<meta name="theme-color" content="#111317">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:dark;--bg:#111317;--ink:#eceae6;--mut:#9a9ca3;--pedal:#2445c8;--pedal2:#1b36a3;--rec:#ff3b30;--dub:#ff9f0a;--play:#30d158;--line:#2a2d35;--card:#1a1d23}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Helvetica Neue",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+button,select,input{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 12px;font-weight:650}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--dub);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#gate{position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center}
+#gate.off{display:none}
+#gate h1{font-size:44px;line-height:1.05;margin:0;font-weight:800}
+#gate p{color:var(--mut);margin:0;max-width:32ch}
+#go{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff8a80,var(--rec) 65%);color:#fff;font-size:20px;font-weight:800;box-shadow:0 8px 0 #7a1410,0 10px 20px rgba(0,0,0,.5)}
+</style>
+<div id="gate">
+  <h1>Loopstation</h1>
+  <button id="go">Tocca per iniziare</button>
+  <p>Attiva audio e microfono. Meglio con le cuffie.</p>
+</div>
+
+<main>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 10px}
+h2{font-size:24px;margin:0;font-weight:800}
+#status{font-size:13px;color:var(--mut);text-align:right}
+#banner{display:none;background:var(--rec);color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:14px}
+#banner.on{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;margin-bottom:10px}
+.bar label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.bar select,.bar input[type=number]{background:transparent;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 6px;font-size:16px}
+.bar input[type=number]{width:64px}
+.btn{background:#262a32}
+.btn.on{background:var(--ink);color:var(--bg)}
+#play{background:var(--play);color:#062b12;min-width:96px}
+#play.run{background:var(--ink);color:var(--bg)}
+.meter{width:60px;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--play)}
+#more{display:none;width:100%;gap:8px;flex-wrap:wrap;align-items:center}
+#more.on{display:flex}
+</style>
+<header><h2>Loopstation</h2><div id="status"></div></header>
+<div id="banner"></div>
+<div class="bar">
+  <button id="play">▶ Play</button>
+  <label>In <span class="meter"><i id="lvl"></i></span></label>
+  <button id="mon" class="btn">Monitor</button>
+  <button id="opt" class="btn">Opzioni</button>
+  <div id="more">
+    <label>Modo <select id="mode"><option value="free">Libero</option><option value="sync">BPM</option></select></label>
+    <label>BPM <input id="bpm" type="number" inputmode="numeric" min="40" max="240" value="90"></label>
+    <label>Battute <select id="bars"><option>1</option><option selected>2</option><option>4</option><option>8</option><option>16</option></select></label>
+    <button id="metro" class="btn on">Metronomo</button>
+    <label>Latenza <input id="lat" type="range" min="0" max="400" value="80"> <span id="latv">80 ms</span></label>
+    <button id="exp" class="btn">Esporta WAV</button>
+    <button id="clr" class="btn">Cancella tutto</button>
+  </div>
+</div>
+
+<style>
+.tracks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:900px){.tracks{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pedal{background:linear-gradient(160deg,var(--pedal),var(--pedal2));color:#fff;border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.num{font-weight:800;font-size:20px}
+.info{font-size:12px;opacity:.85}
+.led{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.2)}
+.led.play{background:var(--play);box-shadow:0 0 10px var(--play)}
+.led.rec{background:var(--rec);box-shadow:0 0 12px var(--rec)}
+.led.dub{background:var(--dub);box-shadow:0 0 12px var(--dub)}
+canvas{width:100%;height:56px;display:block;background:rgba(0,0,0,.25);border-radius:8px}
+.sw{align-self:center;width:min(100%,128px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f4f4f4,#b9bcc4 60%,#8a8e98);color:#16181d;font-weight:800;font-size:15px;box-shadow:0 6px 0 #0d1a55,0 8px 14px rgba(0,0,0,.35);transition:transform .05s}
+.sw.down{transform:translateY(4px);box-shadow:0 2px 0 #0d1a55}
+.sw.rec{background:radial-gradient(circle at 40% 35%,#ff8a80,var(--rec) 65%);color:#fff}
+.sw.dub{background:radial-gradient(circle at 40% 35%,#ffd08a,var(--dub) 65%)}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.row button{background:rgba(255,255,255,.14);color:#fff;padding:0 4px;font-size:13px}
+.row button.on{background:#fff;color:var(--pedal2)}
+.vol{display:flex;align-items:center;gap:6px;font-size:12px}
+.vol input{flex:1;accent-color:#fff}
+</style>
+<section class="tracks" id="tracks"></section>
+
+<style>
+.notes{margin-top:16px;color:var(--mut);font-size:14px;max-width:70ch}
+.notes b{color:var(--ink)}
+</style>
+<div class="notes">
+  <p><b>Come si usa.</b> In modo libero il primo REC apre il take e il secondo lo chiude: quella durata diventa il loop. Ogni REC successivo registra in overdub a giro continuo finché non lo ripremi. In modo BPM la durata la decidono BPM e battute, col metronomo.</p>
+  <p>Con le cuffie il microfono non riprende il loop. Se gli overdub arrivano in ritardo, alza la latenza nelle Opzioni. “File” carica un audio dal telefono.</p>
+</div>
+</main>
+
+<script>
+{
+const N=4,BS=1024,$=s=>document.querySelector(s);
+let ctx=null,proc,master,monGain,micSrc=null,sr=48000,lock=null;
+let L=0,p=0,running=false,first=null,firstT=-1,sync=false,metro=true,latS=0,latTouched=false,lvl=0,mon=false;
+const T=Array.from({length:N},()=>({data:null,rec:false,mute:false,rev:false,vol:.9,undo:[],peaks:null,dirty:true}));
+
+$('#tracks').innerHTML=T.map((_,i)=>`<div class="pedal">
+ <div class="top"><span class="num">${i+1}</span><span class="info" id="inf${i}">vuota</span><span class="led" id="led${i}"></span></div>
+ <canvas id="cv${i}"></canvas>
+ <button class="sw" id="sw${i}" aria-label="Registra traccia ${i+1}">REC</button>
+ <div class="row"><button data-a="mute" data-i="${i}">Mute</button><button data-a="rev" data-i="${i}">Rev</button><button data-a="undo" data-i="${i}">Annulla</button><button data-a="clear" data-i="${i}">Svuota</button><button data-a="imp" data-i="${i}">File</button><button data-a="solo" data-i="${i}">Solo</button></div>
+ <label class="vol">Vol <input type="range" min="0" max="1.2" step=".01" value=".9" data-v="${i}"></label>
+ <input type="file" accept="audio/*" hidden id="f${i}">
+</div>`).join('');
+
+function banner(t){const b=$('#banner');b.textContent=t||'';b.classList.toggle('on',!!t)}
+
+async function audio(){
+  if(!ctx){
+    ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+    sr=ctx.sampleRate;
+    master=ctx.createGain();master.connect(ctx.destination);
+    monGain=ctx.createGain();monGain.gain.value=0;monGain.connect(ctx.destination);
+    proc=ctx.createScriptProcessor(BS,1,2);proc.onaudioprocess=onAudio;proc.connect(master);
+    if(!latTouched){const est=Math.round((2*BS/sr+(ctx.baseLatency||0)+(ctx.outputLatency||.03))*1000)+20;$('#lat').value=est;setLat(est)}
+    else setLat(+$('#lat').value);
+  }
+  if(ctx.state!=='running')await ctx.resume();
+}
+async function micOn(){
+  if(micSrc)return true;
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    micSrc=ctx.createMediaStreamSource(s);micSrc.connect(proc);micSrc.connect(monGain);banner('');return true;
+  }catch(e){banner('Microfono non disponibile: controlla il permesso in Impostazioni › Safari › Microfono. Puoi comunque caricare file audio con “File”.');return false}
+}
+function setLat(ms){latS=Math.round(ms/1000*sr);$('#latv').textContent=ms+' ms'}
+async function wake(on){try{if(on&&!lock&&navigator.wakeLock)lock=await navigator.wakeLock.request('screen');if(!on&&lock){lock.release();lock=null}}catch(e){}}
+
+function onAudio(e){
+  const inp=e.inputBuffer.getChannelData(0),oL=e.outputBuffer.getChannelData(0),oR=e.outputBuffer.getChannelData(1),n=inp.length;
+  let pk=0;
+  const beat=L?L/(+$('#bars').value*4):0,cl=Math.round(.03*sr);
+  for(let k=0;k<n;k++){
+    const x=inp[k],a=x<0?-x:x;if(a>pk)pk=a;
+    let y=0;
+    if(L>0&&running){
+      let w=(p-latS)%L;if(w<0)w+=L;
+      for(let i=0;i<N;i++){const t=T[i];if(!t.data)continue;
+        if(!t.mute)y+=t.data[t.rev?L-1-p:p]*t.vol;
+        if(t.rec)t.data[t.rev?L-1-w:w]+=x;}
+      if(sync&&metro){const b=Math.floor(p/beat),j=p-Math.round(b*beat);
+        if(j<cl)y+=.22*Math.sin(2*Math.PI*(b%4?1000:1600)*j/sr)*(1-j/cl);}
+      if(++p>=L)p=0;
+    }
+    oL[k]=y;oR[k]=y;
+  }
+  if(first)first.push(new Float32Array(inp));
+  lvl=Math.max(pk,lvl*.85);
+  for(const t of T)if(t.rec)t.dirty=true;
+}
+
+function syncLen(){return Math.round(+$('#bars').value*4*60/+$('#bpm').value*sr)}
+function startLoop(){if(sync&&!L)L=syncLen();if(L){running=true;p=0;wake(true)}}
+
+async function rec(i){
+  await audio();
+  const t=T[i];
+  if(!L&&!sync){
+    if(first&&firstT===i){
+      const len=first.reduce((s,c)=>s+c.length,0);
+      if(len<sr*.2){first=null;firstT=-1;t.rec=false;ui();return}
+      const d=new Float32Array(len);let o=0;for(const c of first){d.set(c,o);o+=c.length}
+      first=null;firstT=-1;t.rec=false;L=len;t.data=d;t.dirty=true;p=0;running=true;wake(true);
+    }else if(!first){
+      if(!await micOn())return;
+      first=[];firstT=i;t.rec=true;
+    }
+    ui();return;
+  }
+  if(t.rec){t.rec=false;ui();return}
+  if(!await micOn())return;
+  if(!running)startLoop();
+  T.forEach(u=>u.rec=false);
+  t.undo.push(t.data?t.data.slice():null);if(t.undo.length>6)t.undo.shift();
+  if(!t.data)t.data=new Float32Array(L);
+  t.rec=true;ui();
+}
+
+async function imp(i,file){
+  await audio();
+  try{
+    const ab=await file.arrayBuffer();
+    const buf=await new Promise((ok,ko)=>{const r=ctx.decodeAudioData(ab,ok,ko);if(r&&r.then)r.then(ok,ko)});
+    const n=buf.length,m=new Float32Array(n);
+    for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let k=0;k<n;k++)m[k]+=d[k]/buf.numberOfChannels}
+    if(!L)L=sync?syncLen():n;
+    const t=T[i];t.undo.push(t.data?t.data.slice():null);
+    const o=new Float32Array(L);for(let k=0;k<L;k++)o[k]=m[k%n];
+    t.data=o;t.dirty=true;if(!running){running=true;p=0;wake(true)}
+    banner('');
+  }catch(e){banner('Non riesco a leggere quel file audio. Prova con WAV, MP3 o M4A.')}
+  ui();
+}
+
+function act(a,i){
+  const t=T[i];
+  if(a==='mute')t.mute=!t.mute;
+  if(a==='rev'){t.rev=!t.rev;t.dirty=true}
+  if(a==='undo'&&t.undo.length){t.rec=false;t.data=t.undo.pop();t.dirty=true}
+  if(a==='clear'&&t.data){t.rec=false;t.undo.push(t.data);t.data=null;t.dirty=true}
+  if(a==='imp'){$('#f'+i).click();return}
+  if(a==='solo'){const only=T.every((u,j)=>j===i?!u.mute:u.mute);T.forEach((u,j)=>u.mute=only?false:j!==i)}
+  ui();
+}
+
+function clearAll(){T.forEach(t=>{t.data=null;t.rec=false;t.undo=[];t.dirty=true;t.mute=false;t.rev=false});first=null;firstT=-1;L=0;p=0;running=false;wake(false);ui()}
+
+async function playStop(){
+  await audio();
+  if(first&&firstT>=0){rec(firstT);return}
+  if(running){running=false;p=0;T.forEach(t=>t.rec=false);wake(false)}
+  else startLoop();
+  ui();
+}
+
+async function wav(){
+  if(!L){banner('Non c’è ancora niente da esportare.');return}
+  const mix=new Float32Array(L);
+  for(const t of T){if(!t.data||t.mute)continue;for(let k=0;k<L;k++)mix[k]+=t.data[t.rev?L-1-k:k]*t.vol}
+  const b=new DataView(new ArrayBuffer(44+L*2)),s=(o,x)=>{for(let j=0;j<x.length;j++)b.setUint8(o+j,x.charCodeAt(j))};
+  s(0,'RIFF');b.setUint32(4,36+L*2,true);s(8,'WAVE');s(12,'fmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);
+  b.setUint32(24,sr,true);b.setUint32(28,sr*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);s(36,'data');b.setUint32(40,L*2,true);
+  for(let k=0;k<L;k++){const v=Math.max(-1,Math.min(1,mix[k]));b.setInt16(44+k*2,v<0?v*32768:v*32767,true)}
+  const blob=new Blob([b],{type:'audio/wav'}),name='loop-'+new Date().toLocaleTimeString('it-IT').replace(/:/g,'')+'.wav';
+  const file=new File([blob],name,{type:'audio/wav'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+
+function ui(){
+  T.forEach((t,i)=>{
+    const sw=$('#sw'+i),led=$('#led'+i),dub=t.rec&&L>0;
+    sw.classList.toggle('rec',t.rec&&!dub);sw.classList.toggle('dub',dub);
+    sw.textContent=t.rec?(dub?'STOP DUB':'STOP REC'):(t.data?'OVERDUB':'REC');
+    led.className='led'+(t.rec?(dub?' dub':' rec'):(t.data&&running&&!t.mute?' play':''));
+    document.querySelectorAll(`[data-i="${i}"]`).forEach(b=>{if(b.dataset.a==='mute')b.classList.toggle('on',t.mute);if(b.dataset.a==='rev')b.classList.toggle('on',t.rev)});
+    $('#inf'+i).textContent=t.data?(t.mute?'muta':'attiva'):(first&&firstT===i?'primo take…':'vuota');
+  });
+  $('#play').textContent=running?'■ Stop':'▶ Play';$('#play').classList.toggle('run',running);
+  const lk=L>0||!!first;$('#mode').disabled=lk;$('#bpm').disabled=lk;$('#bars').disabled=lk;
+  $('#status').textContent=first?'Primo take: ripremi per chiudere':L?`Loop ${(L/sr).toFixed(2)} s${sync?` · ${$('#bars').value} batt. · ${$('#bpm').value} BPM`:''}`:sync?'Play o REC: parte il metronomo':'REC su una traccia';
+}
+
+const cvs=T.map((_,i)=>$('#cv'+i));let lastPk=0;
+function peaks(t,w){const pk=new Float32Array(w);if(!t.data)return pk;const st=L/w;
+  for(let c=0;c<w;c++){let m=0;const a=Math.floor(c*st),z=Math.min(L,Math.floor((c+1)*st));for(let k=a;k<z;k+=4){const v=Math.abs(t.data[t.rev?L-1-k:k]);if(v>m)m=v}pk[c]=m}return pk}
+function frame(now){
+  const dpr=devicePixelRatio||1,doPk=now-lastPk>150;if(doPk)lastPk=now;
+  T.forEach((t,i)=>{
+    const c=cvs[i],w=Math.round(c.clientWidth*dpr),h=Math.round(c.clientHeight*dpr);
+    if(!w)return;
+    if(c.width!==w||c.height!==h){c.width=w;c.height=h;t.dirty=true}
+    if(t.dirty&&doPk){t.peaks=peaks(t,w);t.dirty=false}
+    const g=c.getContext('2d');g.clearRect(0,0,w,h);
+    if(first&&firstT===i){g.fillStyle='#fff';g.font=`600 ${14*dpr}px system-ui,sans-serif`;g.fillText('● '+(first.reduce((s,x)=>s+x.length,0)/sr).toFixed(1)+' s',10*dpr,h/2+5*dpr);return}
+    if(t.peaks&&t.data){g.fillStyle=t.mute?'rgba(255,255,255,.3)':'rgba(255,255,255,.85)';
+      for(let x=0;x<t.peaks.length;x++){const v=Math.min(1,t.peaks[x])*h*.46;g.fillRect(x,h/2-v,1,Math.max(1,v*2))}}
+    if(L&&running){const x=p/L*w;g.fillStyle=t.rec?'#ff9f0a':'#30d158';g.fillRect(x-dpr,0,2*dpr,h)}
+  });
+  $('#lvl').style.width=Math.min(100,lvl*140)+'%';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+$('#go').addEventListener('click',async()=>{try{await audio();await micOn()}catch(e){banner('Audio non disponibile su questo browser.')}$('#gate').classList.add('off')});
+T.forEach((_,i)=>{
+  const sw=$('#sw'+i);
+  sw.addEventListener('pointerdown',e=>{e.preventDefault();sw.classList.add('down');rec(i)});
+  ['pointerup','pointercancel','pointerleave'].forEach(v=>sw.addEventListener(v,()=>sw.classList.remove('down')));
+  sw.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();rec(i)}});
+  $('#f'+i).addEventListener('change',e=>{const f=e.target.files[0];if(f)imp(i,f);e.target.value=''});
+});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,+b.dataset.i)});
+document.addEventListener('input',e=>{const v=e.target.dataset.v;if(v!==undefined)T[+v].vol=+e.target.value});
+$('#play').addEventListener('pointerdown',e=>{e.preventDefault();playStop()});
+$('#opt').addEventListener('click',e=>{const m=$('#more');m.classList.toggle('on');e.currentTarget.classList.toggle('on',m.classList.contains('on'))});
+$('#clr').addEventListener('click',clearAll);
+$('#exp').addEventListener('click',wav);
+$('#mode').addEventListener('change',e=>{sync=e.target.value==='sync';ui()});
+$('#metro').addEventListener('click',e=>{metro=!metro;e.currentTarget.classList.toggle('on',metro)});
+$('#mon').addEventListener('click',async e=>{const b=e.currentTarget;await audio();if(!await micOn())return;mon=!mon;monGain.gain.value=mon?1:0;b.classList.toggle('on',mon)});
+$('#lat').addEventListener('input',e=>{latTouched=true;if(ctx)setLat(+e.target.value);else $('#latv').textContent=e.target.value+' ms'});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,button'))return;
+  if(e.key>='1'&&e.key<='4'){e.preventDefault();rec(+e.key-1)}
+  if(e.code==='Space'){e.preventDefault();playStop()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){wake(true);if(ctx&&ctx.state!=='running')ctx.resume()}});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+ui();
+}
+</script>
+</body>
+</html>
