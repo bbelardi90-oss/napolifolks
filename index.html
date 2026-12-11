@@ -52,9 +52,10 @@ h2{font-size:24px;margin:0;font-weight:800}
 .bar input[type=number]{width:64px}
 .btn{background:#262a32}
 .btn.on{background:var(--ink);color:var(--bg)}
-#play{background:var(--play);color:#062b12;min-width:96px}
+#play{background:var(--play);color:#062b12;min-width:88px}
+.bar{flex-wrap:wrap}.bar>button{padding:0 10px}
 #play.run{background:var(--ink);color:var(--bg)}
-.meter{width:60px;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.meter{width:40px;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 .meter i{display:block;height:100%;width:0;background:var(--play)}
 #more{display:none;width:100%;gap:8px;flex-wrap:wrap;align-items:center}
 #more.on{display:flex}
@@ -63,7 +64,7 @@ h2{font-size:24px;margin:0;font-weight:800}
 <div id="banner"></div>
 <div class="bar">
   <button id="play">▶ Play</button>
-  <label>In <span class="meter"><i id="lvl"></i></span></label>
+  <label><span class="meter"><i id="lvl"></i></span></label>
   <button id="mon" class="btn">Monitor</button>
   <button id="opt" class="btn">Opzioni</button>
   <div id="more">
@@ -80,7 +81,7 @@ h2{font-size:24px;margin:0;font-weight:800}
 <style>
 .tracks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:900px){.tracks{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.pedal{background:linear-gradient(160deg,var(--pedal),var(--pedal2));color:#fff;border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.pedal{background:linear-gradient(160deg,var(--pedal),var(--pedal2));color:#fff;border-radius:18px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .num{font-weight:800;font-size:20px}
 .info{font-size:12px;opacity:.85}
@@ -88,13 +89,13 @@ h2{font-size:24px;margin:0;font-weight:800}
 .led.play{background:var(--play);box-shadow:0 0 10px var(--play)}
 .led.rec{background:var(--rec);box-shadow:0 0 12px var(--rec)}
 .led.dub{background:var(--dub);box-shadow:0 0 12px var(--dub)}
-canvas{width:100%;height:56px;display:block;background:rgba(0,0,0,.25);border-radius:8px}
-.sw{align-self:center;width:min(100%,128px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f4f4f4,#b9bcc4 60%,#8a8e98);color:#16181d;font-weight:800;font-size:15px;box-shadow:0 6px 0 #0d1a55,0 8px 14px rgba(0,0,0,.35);transition:transform .05s}
+canvas{width:100%;height:40px;display:block;background:rgba(0,0,0,.25);border-radius:8px}
+.sw{align-self:center;width:min(100%,100px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f4f4f4,#b9bcc4 60%,#8a8e98);color:#16181d;font-weight:800;font-size:15px;box-shadow:0 6px 0 #0d1a55,0 8px 14px rgba(0,0,0,.35);transition:transform .05s}
 .sw.down{transform:translateY(4px);box-shadow:0 2px 0 #0d1a55}
 .sw.rec{background:radial-gradient(circle at 40% 35%,#ff8a80,var(--rec) 65%);color:#fff}
 .sw.dub{background:radial-gradient(circle at 40% 35%,#ffd08a,var(--dub) 65%)}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.row button{background:rgba(255,255,255,.14);color:#fff;padding:0 4px;font-size:13px}
+.row button{background:rgba(255,255,255,.14);color:#fff;padding:0 2px;font-size:12px;min-height:40px}
 .row button.on{background:#fff;color:var(--pedal2)}
 .vol{display:flex;align-items:center;gap:6px;font-size:12px}
 .vol input{flex:1;accent-color:#fff}
@@ -309,7 +310,6 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,select,button
   if(e.key>='1'&&e.key<='4'){e.preventDefault();rec(+e.key-1)}
   if(e.code==='Space'){e.preventDefault();playStop()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){wake(true);if(ctx&&ctx.state!=='running')ctx.resume()}});
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 ui();
 }
 </script>
