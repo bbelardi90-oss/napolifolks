@@ -48,7 +48,9 @@ le diciture dei titoli di coda dei video né quelle di Instagram/YouTube).
 
 ## Tecnica
 
-- Astro, sito statico. Pubblicazione su Cloudflare Pages: build `npm run build`, cartella `dist`.
+- Astro, sito statico. Pubblicazione su Cloudflare Workers (solo file statici): build `npm run build`,
+  cartella `dist`, configurazione in `wrangler.jsonc`. Non togliere quel file: senza, Cloudflare aggiunge
+  da solo il suo adattatore per Astro e la pubblicazione fallisce.
 - Contenuti in `src/content` (schema in `src/content.config.ts`):
   - `sessioni/NN.md`: un file per sessione (video). Titolo, ID, durata, data e descrizione
     vengono solo da YouTube; `gruppo` e `luogo` restano `null` finché Bruno non li conferma.
