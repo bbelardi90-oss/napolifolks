@@ -4,8 +4,12 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "napolifolks",
   "compatibility_date": "2026-12-17",
+  // Su Cloudflare non è impostato un comando di build: è questo che crea dist prima di pubblicare.
+  "build": { "command": "npm run build" },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"
-  }
+  },
+  // Serve alle anteprime delle pull request (npx wrangler preview); può restare vuoto.
+  "previews": {}
 }
