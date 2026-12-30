@@ -1,0 +1,11 @@
+{
+  // Pubblicazione su Cloudflare: solo i file statici di dist, nessun adattatore.
+  // Senza questo file Cloudflare aggiunge da solo @astrojs/cloudflare e la build si rompe.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "napolifolks",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}
