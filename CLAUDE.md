@@ -117,7 +117,11 @@ Quando arriveranno fotogrammi originali senza logo, sostituiscono questi.
   semplificati con topojson-simplify, per tenere la pagina leggera): si apre inquadrata sulle città e si
   può rimpicciolire fino al mondo intero e ingrandire fino a 10×. Rotellina, pizzico, doppio clic,
   pulsanti +/− (centrati su Napoli) e trascinamento. Clic su una città: pop-up con miniatura, titolo
-  e link alla pagina del video. Per ogni città `allinea` (inizio/fine) tiene il nome dentro lo schermo.
+  e link alla pagina del video. Per ogni città `allinea` (inizio/fine) tiene il nome dentro lo schermo;
+  `destra` mette il nome di fianco al punto (luoghi vicini a Napoli, es. Serbia).
+  Dove la città non è certa si scrive solo il paese confermato da Bruno e il punto è indicativo:
+  #9 Serbia, #10 Tibet (genitori rifugiati; lui è nato a Dharamsala, India), #11 Brasile (Pazsarinha:
+  le fonti concordano solo sull'infanzia nell'entroterra di Bahia, dove sta il punto).
 
 ## Lavoro
 

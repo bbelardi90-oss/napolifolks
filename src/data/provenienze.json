@@ -45,6 +45,42 @@
         31.5017
       ],
       "allinea": "fine"
+    },
+    {
+      "sessione": "09",
+      "citta": {
+        "en": "Serbia",
+        "it": "Serbia"
+      },
+      "coordinate": [
+        20.8,
+        44.0
+      ],
+      "allinea": "destra"
+    },
+    {
+      "sessione": "10",
+      "citta": {
+        "en": "Tibet",
+        "it": "Tibet"
+      },
+      "coordinate": [
+        88.8,
+        31.0
+      ],
+      "allinea": "fine"
+    },
+    {
+      "sessione": "11",
+      "citta": {
+        "en": "Brazil",
+        "it": "Brasile"
+      },
+      "coordinate": [
+        -41.5,
+        -11.5
+      ],
+      "allinea": "inizio"
     }
   ]
 }
